@@ -1,0 +1,28 @@
+.loading { position: fixed; z-index: 30; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.2rem; background: radial-gradient(circle at 50% 46%, #f6f0e0, var(--ivory) 45%, #ddd2ba); }
+.loading svg { height: min(34vh, 230px); overflow: visible; }
+.loading path { fill: none; stroke: #8a6a35; stroke-width: 1.7; stroke-linecap: round; stroke-dasharray: 1; animation: draw 2.6s ease-in-out both; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.loading p { font: 1.6rem/1 var(--hand); color: #43513f; }
+
+.library { position: fixed; inset: 0; overflow: hidden; background: #2a1d18; }
+.volume { position: absolute; left: 0; top: 0; display: grid; transition: opacity 0.4s; }
+.volume[data-away] { opacity: 0; pointer-events: none; }
+.volume:focus-visible { outline-color: #f1dfa8; outline-offset: 10px; }
+.plaque { position: absolute; left: 50%; top: calc(100% + 1.7rem); translate: -50% 0; display: grid; gap: 0.15rem; justify-items: center; width: max-content; max-width: 44vw; padding: 0.55rem 1.5rem 0.65rem; color: #2f2a20; background: linear-gradient(100deg, #b7914a, #ecd9a0 30%, #cdaa62 55%, #f0dfae 78%, #b08a44); box-shadow: 0 5px 14px rgb(20 10 8 / 0.5), inset 0 0 0 1px rgb(255 248 220 / 0.6), inset 0 0 0 3px rgb(120 88 36 / 0.35); transition: translate 0.4s; }
+.plaque strong { font: 600 1.4rem/1.05 var(--display); }
+.plaque em { font: italic 1.05rem/1.2 var(--body); }
+.volume:is(:hover, :focus-visible) .plaque { translate: -50% -4px; }
+.volume:is(:hover, :focus-visible) .plaque em { text-decoration: underline; text-underline-offset: 0.2em; }
+@media (max-width: 620px) { .plaque { padding: 0.5rem 0.7rem; top: calc(100% + 1.2rem); } .plaque strong { font-size: 1.1rem; } .plaque em { font-size: 1rem; } }
+
+/* Without 3D: the same two books on a lamplit table */
+.shelf { background: radial-gradient(ellipse at 50% 42%, rgb(255 206 130 / 0.5), transparent 55%), repeating-linear-gradient(90deg, rgb(20 10 8 / 0.16) 0 2px, transparent 2px 120px), linear-gradient(#4a3022, #6b452d 60%, #54341f); }
+.library.flat .books-on-table { position: absolute; inset: 64px 0 0; display: flex; justify-content: center; align-items: center; gap: clamp(1.2rem, 7vw, 7rem); padding: 0 20px 90px; }
+.library.flat .volume { position: relative; flex: 0 1 min(22rem, 46vh); box-shadow: 0 24px 40px rgb(15 8 6 / 0.6); transition: transform 0.5s, opacity 0.4s; }
+.library.flat .volume:hover { transform: translateY(-10px) rotate(-0.8deg); }
+.library.flat img { width: 100%; display: block; }
+/* By candlelight the navigation is cream on shadow */
+.nav:is(.at-library, .at-pemberley, .at-barton) { background: linear-gradient(rgb(34 20 14 / 0.86), rgb(34 20 14 / 0.55) 55%, rgb(34 20 14 / 0)); }
+.nav:is(.at-library, .at-pemberley, .at-barton) :is(.wide a, .menu, .sound) { color: #f8edd4; }
+.nav:is(.at-library, .at-pemberley, .at-barton) .wide a { background-image: linear-gradient(#e6cd8c, #e6cd8c); }
+.nav:is(.at-library, .at-pemberley, .at-barton) :focus-visible { outline-color: #f1dfa8; }

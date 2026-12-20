@@ -1,0 +1,29 @@
+{
+  "name": "austen-in-bloom",
+  "version": "1.0.0",
+  "description": "A literary dreamscape: milestone one, the homepage and the painted garden",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource-variable/cormorant-garamond": "^5.3.1",
+    "@fontsource-variable/eb-garamond": "^5.3.1",
+    "@fontsource-variable/montserrat": "^5.3.1",
+    "@fontsource/la-belle-aurore": "^5.3.1",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "gsap": "^3.15.1",
+    "motion": "^15.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.4"
+  },
+  "private": true,
+  "type": "module"
+}

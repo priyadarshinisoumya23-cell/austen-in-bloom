@@ -1,0 +1,41 @@
+dialog { border: 0; padding: 0; color: var(--ink); background: none; max-width: none; max-height: none; margin: auto; overflow: visible; }
+dialog::backdrop { background: rgb(60 72 62 / 0.42); animation: ink 0.5s both; }
+.inside { max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; background: #f3eddc; }
+
+.letter .inside { width: min(35rem, 92vw); padding: clamp(1.8rem, 6vw, 3.6rem) clamp(1.5rem, 6vw, 3.4rem) 1.6rem; display: grid; gap: 1rem; font: 1.62rem/1.36 var(--hand); color: #3a3340; box-shadow: 0 18px 50px rgb(47 61 51 / 0.35);
+  background: linear-gradient(rgb(120 96 60 / 0.09), transparent 5%) 0 33.3% / 100% 33.3%, #f5efdf; }
+.letter .sign { text-align: right; }
+.letter .act { justify-self: center; color: var(--ink); }
+.letter { animation: unfold 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: 50% 60%; }
+@keyframes unfold { from { transform: perspective(900px) rotateX(-58deg) scale(0.6, 0.34); opacity: 0; } }
+
+.journal .inside { width: min(54rem, 94vw); padding: clamp(1.2rem, 3.4vw, 2.4rem); display: grid; gap: 1.2rem; box-shadow: 0 18px 50px rgb(47 61 51 / 0.35); }
+.journal h2 { font-size: clamp(1.9rem, 1.5rem + 1.6vw, 2.7rem); margin-bottom: 0.35rem; }
+.spread { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(1.2rem, 4vw, 3rem); align-items: center; }
+.inside:focus-visible { outline: none; }
+.plate { position: relative; display: grid; place-items: center; height: min(44vh, 24rem); background: #faf6ea; box-shadow: inset 0 0 0 1px rgb(217 200 164 / 0.9); }
+.plate canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; animation: ink 1s both; }
+.plate.empty { font-style: italic; text-align: center; padding: 1rem; }
+.entry { display: grid; gap: 0.7rem; }
+.entry h3 { font-size: 2.3rem; }
+.means { font: 1.8rem/1.15 var(--hand); color: var(--wine); }
+.journal nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; border-top: 1px solid var(--champagne); padding-top: 0.5rem; }
+.journal nav button { min-height: 44px; color: #5f6a5f; }
+.journal nav .has { color: var(--ink); font-style: italic; }
+.journal nav [aria-pressed='true'] { text-decoration: underline; text-decoration-color: var(--wine); text-underline-offset: 0.3em; }
+.journal .act { justify-self: start; }
+
+.sheet .inside { width: 100vw; height: 100dvh; max-height: none; display: grid; place-content: center; justify-items: center; gap: 2rem; background: var(--ivory); }
+.sheet nav { display: grid; justify-items: center; gap: 0.6rem; }
+.sheet nav a { font: italic 500 2.5rem/1.3 var(--display); color: var(--ink); text-decoration: none; }
+
+@media (max-width: 620px) {
+  .spread { grid-template-columns: 1fr; gap: 1rem; }
+  .plate { height: 32vh; }
+  .entry { min-height: 10.5rem; align-content: start; }
+}
+
+/* The letter writes itself, a line of ink at a time */
+.letter p { animation: write 1.5s linear both; animation-delay: calc(0.5s + var(--i, 0) * 0.95s); }
+.letter p:nth-child(2) { --i: 0.6; } .letter p:nth-child(3) { --i: 1.8; } .letter p:nth-child(4) { --i: 3.2; } .letter p:nth-child(5) { --i: 4; }
+@keyframes write { from { clip-path: polygon(0 0, 100% 0, 100% 0, 0 0, 0 0, 0 0); } to { clip-path: polygon(0 0, 100% 0, 100% 130%, 0 130%, 0 130%, 0 0); } }
