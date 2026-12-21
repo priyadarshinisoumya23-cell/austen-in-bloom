@@ -90,6 +90,7 @@ export default function Home({ stop, leaving, go, enter, onReady }) {
             <p>{strokes ? `The garden is ${(Math.round(strokes / 1000) * 1000).toLocaleString('en-GB')} separate brushstrokes, laid down when you arrive. ` : ''}The book covers and chapter pictures were made for this site and are not film stills. Quotations are Austen’s own, except for one line from each film, marked where it appears and written by Deborah Moggach (2005) and Emma Thompson (1995); the reflections beside them are ours, and so are the pairings in the gallery. The flower meanings are Kate Greenaway’s, from 1884.</p>
             <button className="act" onClick={() => go('home')}>Walk back to the gate</button>
           </div>
+          <p className="maker">Created by Soumya</p>
         </section>
       </main>
       {panel?.kind === 'letter' && <Letter onClose={() => setPanel(null)} />}
