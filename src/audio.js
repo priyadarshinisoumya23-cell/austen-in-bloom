@@ -1,7 +1,7 @@
 // Sound, made in the browser: a music box waltz, birds, and water that grows near the pond.
 import { walk } from './walk'
 
-let play, ctx, master, water, fire, rain, birds = 1, timers = [], where = 'garden'
+let play, ctx, master, water, fire, rain, birds = 1, timers = [], where = 'garden', dark = false
 const NOTE = (n) => 440 * 2 ** ((n - 69) / 12)
 // One bar of three beats per chord, D major
 const BARS = [[50, 66, 69], [47, 66, 71], [43, 67, 71], [45, 64, 73], [50, 69, 74], [52, 67, 71], [45, 64, 69], [50, 66, 69]]
@@ -69,6 +69,12 @@ function setup() {
     const s = ctx.createBufferSource(), g = ctx.createGain(), f = ctx.createBiquadFilter(), t = ctx.currentTime; s.buffer = nb; f.type = 'bandpass'; f.frequency.value = 1400 + Math.random() * 2600; f.Q.value = 2
     g.gain.setValueAtTime(0.25 * Math.random(), t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04); s.connect(f).connect(g).connect(bus); s.start(t, Math.random() * 3, 0.05)
   }, 420))
+  // crickets, and an owl now and then, under the moon
+  timers.push(setInterval(() => {
+    if (!dark) return; const t = ctx.currentTime
+    if (Math.random() < 0.7) for (let i = 0; i < 3; i++) { const o = ctx.createOscillator(), g = ctx.createGain(), s = t + i * 0.055; o.frequency.value = 4300 + Math.random() * 90; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.006, s + 0.012); g.gain.linearRampToValueAtTime(0, s + 0.04); o.connect(g).connect(bus); o.start(s); o.stop(s + 0.05) }
+    if (Math.random() < 0.035) for (const [d, l] of [[0, 0.5], [0.9, 0.16], [1.12, 0.16], [1.36, 0.8]]) { const o = ctx.createOscillator(), g = ctx.createGain(), s = t + d; o.frequency.setValueAtTime(390, s); o.frequency.linearRampToValueAtTime(365, s + l); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.035, s + 0.06); g.gain.linearRampToValueAtTime(0, s + l); o.connect(g).connect(bus); o.start(s); o.stop(s + l + 0.02) }
+  }, 620))
   timers.push(setInterval(mix, 300))
 }
 
@@ -78,7 +84,7 @@ function mix() {
   const to = (g, v) => g.gain.setTargetAtTime(v, ctx.currentTime, 0.7)
   to(water, where === 'garden' ? 0.012 + 0.09 * Math.exp(-((walk.p - 2) ** 2) * 1.6) : 0)
   to(fire, where === 'fire' ? 0.16 : where === 'rain' ? 0.08 : 0); to(rain, where === 'rain' ? 0.5 : 0)
-  birds = where === 'garden' ? 1 : where === 'hush' ? 0.25 : 0
+  birds = dark ? 0 : where === 'garden' ? 1 : where === 'hush' ? 0.25 : 0
 }
 export function room(name) { where = name; mix() }
 
@@ -93,6 +99,16 @@ export function tune(name) {
   const [b, notes, bass] = TUNES[name]; let t = ctx.currentTime + 0.15; const t0 = t
   for (const [n, d] of notes) { play(n, t, name === 'harp' ? 0.07 : 0.13, 2.6); t += d * b }
   bass.forEach((n, i) => { play(n, t0 + i * 3 * b, 0.1, 2.8); play(n + 12, t0 + (i * 3 + 1) * b, 0.04); play(n + 16, t0 + (i * 3 + 2) * b, 0.04) })
+}
+
+export function night(yes) { dark = yes; mix() }
+// One note, for keys and strings you touch yourself
+export function note(n, v = 0.14) { if (ctx) play(n, ctx.currentTime, v, 2.6) }
+// A puff at a candle, or a match
+export function puff() {
+  if (!ctx) return
+  const t = ctx.currentTime, b = ctx.createBuffer(1, ctx.sampleRate * 0.3, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = 1500; g.gain.value = 0.12; s.connect(f).connect(g).connect(master); s.start(t)
 }
 
 // Paper turning

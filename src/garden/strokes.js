@@ -43,6 +43,8 @@ export class Strokes {
           float w=iMisc.z*uWind;
           p.x+=w*(sin(uTime*.9+p.x*.35+p.z*.5)+.4*sin(uTime*2.3+p.z*1.7+p.y));
           p.y+=w*.25*sin(uTime*1.3+p.x);
+          vec2 away=p.xz-uHand.xz; float part=uHand.w*step(.001,iMisc.z)*exp(-dot(away,away)*1.5)*smoothstep(2.6,.2,abs(p.y-uHand.y)); // leaves lean aside
+          p.xz+=normalize(away+.001)*part*.42; p.y-=part*.16;
           float near=smoothstep(.7,1.7,distance(cameraPosition,p));
           vec2 q=position.xy*iSize.xy*vec2(g,min(1.,g*2.))*near*uFat;
           float r=iSize.z+w*.35*sin(uTime*1.1+p.x*.7+p.z);

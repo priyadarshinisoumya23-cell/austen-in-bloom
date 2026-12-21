@@ -23,7 +23,15 @@ export function makeSky() {
         c=mix(c,vec3(.80,.78,.84),smoothstep(.36,.24,cl)*.35);
         float sun=length((p-vec2(.62,.40))*vec2(1.,1.2));
         c=mix(c,vec3(1.,.945,.80),exp(-sun*sun*5.)*.8);
-        return c;
+        // sunset
+        vec3 s=mix(vec3(1.,.70,.42),vec3(.96,.56,.50),smoothstep(.0,.16,e)); s=mix(s,vec3(.72,.52,.66),smoothstep(.13,.36,e)); s=mix(s,vec3(.36,.40,.62),smoothstep(.32,.85,e));
+        s=mix(s,mix(vec3(.62,.34,.46),vec3(1.,.72,.50),smoothstep(.45,.7,cl)),smoothstep(.42,.62,cl)*.75*smoothstep(.02,.14,e));
+        float low=length((p-vec2(.34,.09))*vec2(1.,1.25)); s=mix(s,vec3(1.,.90,.62),exp(-low*low*11.)*.95);
+        // night
+        vec3 n=mix(vec3(.26,.33,.52),vec3(.13,.19,.38),smoothstep(.0,.30,e)); n=mix(n,vec3(.055,.085,.21),smoothstep(.25,.85,e));
+        n=mix(n,vec3(.34,.40,.58),smoothstep(.46,.72,cl)*.5*smoothstep(.02,.2,e));
+        float mo=length(p-uMoon); n+=vec3(.50,.55,.60)*exp(-mo*mo*26.)*.5;
+        return mix(mix(c,s,uSky.x),n,uSky.y);
       }
       void main(){
         vec3 d=normalize(vP); vec2 p=vec2(atan(d.x,-d.z),d.y);
@@ -39,7 +47,13 @@ export function makeSky() {
           float b=noise(vec2(q.x*1.2,q.y*9.));
           float ww=(.15+edge)*(.4+h); c+=ww*(paint(at+(h-.5)*.02)+(h-.5)*.05+(b-.5)*.06); w+=ww;
         }
-        c=grade(c/w);
+        c=mood(c/w);
+        if(uSky.y>.01){ // stars, and a moon laid on with a small round brush
+          vec2 g=p*vec2(60.,74.), i=floor(g), f=fract(g)-.5; float h=hash(i); vec2 j=vec2(hash(i+3.),hash(i+7.))-.5;
+          float star=step(.90,h)*smoothstep(.15,.02,length(f-j*.6))*(.55+.45*sin(uTime*(1.+h*2.)+h*40.))*smoothstep(.05,.3,p.y);
+          float m=length(p-uMoon), disc=smoothstep(.047,.041,m+.004*noise(p*90.));
+          c=mix(c,vec3(1.,.97,.86)*(.9+.12*noise(p*46.)),max(star*.9*(1.-smoothstep(.2,.08,m)),disc)*uSky.y);
+        }
         float n=noise(p*vec2(5.,16.))*.6+noise(p*vec2(16.,60.))*.4;
         float r=smoothstep(n,n+.12,uReveal*3.2-.1);
         vec3 canvas=vec3(.929,.91,.851);
@@ -74,8 +88,8 @@ export function makeWater() {
           vec3 r=texture2D(tDiffuse,vR.xy/vR.w+o).rgb;
           float b=noise(vec2(q.x*1.5,q.y*7.));
           r*=.9+.16*b; r+=(h-.5)*.05;
-          r=mix(r,vec3(.93,.90,.86),step(.955,h)*.5);
-          r=mix(r,vec3(.66,.64,.80),step(h2,.14)*.34);
+          r=mix(r,hour(vec3(.93,.90,.86)),step(.955,h)*.5);
+          r=mix(r,hour(vec3(.66,.64,.80)),step(h2,.14)*.34);
           return r;
         }
         void main(){
@@ -86,9 +100,9 @@ export function makeWater() {
           float n=noise(p*vec2(1.3,5.)+uTime*.08);
           vec3 c=mix(dab(p,0.,bend),dab(p+vec2(.4,.13),1.,bend),smoothstep(.35,.65,n));
           vec3 V=normalize(cameraPosition-vW); float fr=pow(1.-clamp(V.y,0.,1.),2.2);
-          vec3 deep=mix(vec3(.30,.43,.45),vec3(.42,.46,.60),noise(p*.35+4.));
+          vec3 deep=hour(mix(vec3(.30,.43,.45),vec3(.42,.46,.60),noise(p*.35+4.)));
           c=mix(deep,c*vec3(.94,.97,1.),clamp(.42+.6*fr,0.,.95));
-          c+=ring*.22;
+          c+=ring*.22*(1.-.5*uSky.y);
           gl_FragColor=vec4(c,1.);
         }`,
     },
@@ -107,7 +121,7 @@ export function makeShafts() {
     vertexShader: `varying vec2 v; varying float vX; void main(){ v=uv; vec4 w=modelMatrix*vec4(position,1.); vX=w.x+w.z; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: GLSL + `varying vec2 v; varying float vX; void main(){
       float a=pow(sin(v.x*3.1416),2.)*smoothstep(0.,.35,v.y)*smoothstep(1.,.6,v.y)*(.6+.4*sin(uTime*.35+vX));
-      gl_FragColor=vec4(vec3(1.,.92,.72)*a*.06*smoothstep(.8,1.,uReveal)*(1.-.5*uMood.z),1.); }`,
+      gl_FragColor=vec4(vec3(1.,.92,.72)*a*.06*smoothstep(.8,1.,uReveal)*(1.-.5*uMood.z)*(1.-uSky.y)*mix(vec3(1.),vec3(1.25,.72,.5),uSky.x),1.); }`,
   })
   for (const [x, z, w] of [[8, 12, 2.2], [5.5, 9, 1.4], [10, 5, 2.6], [6.5, 1, 1.8], [11, 21, 2], [3.5, -2, 1.3]]) {
     const q = new THREE.Mesh(new THREE.PlaneGeometry(w, 15), m)
@@ -162,7 +176,7 @@ export function makeButterflies() {
         vec3 o=a.xyz+path(t,s), dir=normalize(path(t+.15,s)-path(t,s)); dir.y*=.35; dir=normalize(dir);
         vec3 side=normalize(cross(dir,vec3(0,1,0))), up=cross(side,dir);
         float rest=smoothstep(.3,.9,sin(t*.4+s)); float fl=mix(.15+1.15*abs(sin(t*9.+s)),.5,rest*.8);
-        float size=.15*smoothstep(.82,1.,uReveal);
+        float size=.15*smoothstep(.82,1.,uReveal)*(1.-uSky.y);
         vec3 w=o+size*(position.x*(side*sd*cos(fl)+up*sin(fl))+position.y*.9*dir);
         v=position.xy; vC=c; vec4 mv=viewMatrix*vec4(w,1.); vD=length(mv.xyz); gl_Position=projectionMatrix*mv;
       }`,
@@ -178,6 +192,19 @@ export function makeButterflies() {
   })
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false
   return mesh
+}
+
+// Fireflies, who only come out under the moon
+export function makeFireflies([x0, x1], [y0, y1], [z0, z1], n = 90) {
+  const g = quads(n, 1, () => ({ A: [rr(x0, x1), rr(y0, y1), rr(z0, z1), rr(0, 60)], C: [1, 0.86, 0.45] }))
+  const m = new THREE.ShaderMaterial({
+    uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: GLSL + `attribute vec4 a; varying vec2 v; varying float b; void main(){ float s=a.w,t=uTime; vec3 p=a.xyz+vec3(sin(t*.31+s)*1.1+sin(t*.9+s*2.)*.3,sin(t*.43+s*3.)*.45,cos(t*.27+s*1.7)*1.1);
+      b=smoothstep(.15,.9,sin(t*(.9+.5*fract(s))+s*5.))*uSky.y; v=vec2(position.x*2.-1.,position.y); vec4 m=viewMatrix*vec4(p,1.); m.xy+=v*.17*step(.01,uSky.y); gl_Position=projectionMatrix*m; }`,
+    fragmentShader: `varying vec2 v; varying float b; void main(){ float d=length(v); gl_FragColor=vec4((vec3(1.,.95,.6)*smoothstep(.22,.06,d)+vec3(.85,.75,.22)*exp(-d*d*6.)*.55*smoothstep(1.,.6,d))*b,1.); }`,
+  })
+  const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.renderOrder = 6
+  return q
 }
 
 export function makePetals() {

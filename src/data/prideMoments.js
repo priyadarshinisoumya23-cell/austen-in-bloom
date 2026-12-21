@@ -1,4 +1,5 @@
 // Pride & Prejudice: twelve moments. Quotations are checked against the text; `from` is the chapter in the novel.
+// `film` is an optional line from a screen version, always credited and kept apart from Austen's own words.
 // `image` lives in public/images/pride. `fx` is the movement laid over it: petals, dust, rain, candle, water, sun, leaves, mist.
 export default {
   id: 'pride', title: 'Pride & Prejudice', cover: 'images/pride/cover.jpg', flower: 'rose',
@@ -13,7 +14,7 @@ export default {
     { image: '08.webp', fx: 'petals', title: 'An Unexpected Reunion', quote: 'Their eyes instantly met, and the cheeks of both were overspread with the deepest blush.', by: 'The narrator', from: 43, reflection: 'He was not expected until tomorrow. For once neither of them has anything clever to say, and it does them both good.', alt: 'Darcy and Elizabeth meeting on the lawn at Pemberley' },
     { image: '09.webp', fx: 'water', title: 'A Second Chance', quote: 'Hatred had vanished long ago, and she had almost as long been ashamed of ever feeling a dislike against him.', by: 'The narrator', from: 44, reflection: 'She lies awake for two whole hours trying to name what she feels. The list of things it is not grows shorter and shorter.', alt: 'Two small figures on a footbridge above water lilies' },
     { image: '10.webp', fx: 'mist', title: 'Lady Catherine’s Visit', quote: 'He is a gentleman; I am a gentleman’s daughter; so far we are equal.', by: 'Elizabeth Bennet', from: 56, reflection: 'Lady Catherine drives all the way to Longbourn to prevent an engagement. Nobody does more to bring it about.', alt: 'Elizabeth standing up to Lady Catherine beside her carriage' },
-    { image: '11.webp', fx: 'mist', title: 'A Declaration of Love', quote: 'My affections and wishes are unchanged, but one word from you will silence me on this subject for ever.', by: 'Mr. Darcy', from: 58, reflection: 'The first time he told her what he felt. This time he asks. That is the whole distance he has travelled.', alt: 'Darcy and Elizabeth joining hands in a meadow at sunrise' },
+    { image: '11.webp', fx: 'mist', title: 'A Declaration of Love', film: { quote: 'You have bewitched me, body and soul.', by: 'Mr. Darcy', from: 'Pride & Prejudice, the 2005 film' }, quote: 'My affections and wishes are unchanged, but one word from you will silence me on this subject for ever.', by: 'Mr. Darcy', from: 58, reflection: 'The first time he told her what he felt. This time he asks. That is the whole distance he has travelled.', alt: 'Darcy and Elizabeth joining hands in a meadow at sunrise' },
     { image: '12.webp', fx: 'petals', title: 'A Happily Ever After', quote: 'I am happier even than Jane; she only smiles, I laugh.', by: 'Elizabeth Bennet', from: 60, reflection: 'She has the house, the man and the last word. Of the three, the laughter is the part she would not have given up.', alt: 'Elizabeth and Darcy seen from behind beneath an arch of roses' },
   ],
 }

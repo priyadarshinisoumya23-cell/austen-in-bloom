@@ -35,6 +35,7 @@ export function TextPage({ book, i, whole, still }) {
         <blockquote>“{m.quote}”</blockquote>
         <p className="by">{m.by}</p>
         <p className="reflect">{m.reflection}</p>
+        {m.film && <p className="film"><q>{m.film.quote}</q><span>{m.film.by}, in {m.film.from}</span></p>}
       </div>
       <p className="source">From chapter {m.from} of the novel</p>
     </div>

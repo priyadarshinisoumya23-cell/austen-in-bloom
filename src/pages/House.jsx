@@ -6,6 +6,7 @@ import { asset } from '../components/covers'
 import { reduced } from '../walk'
 import { room as air, swish, tune } from '../audio'
 import houses from '../data/rooms'
+import Explore from '../components/Explore'
 import characters from '../data/characters'
 
 const RoomScene = lazy(() => import('../scenes/RoomScene'))
@@ -45,7 +46,7 @@ function Found({ spot, secrets, keep, sound, setSound }) {
 
 export default function House({ id, sound, setSound, onReady, openBook }) {
   const house = houses[id], [n, setN] = useState(0), [active, setActive] = useState(null), [flat, setFlat] = useState(false), [dark, setDark] = useState(false), [secrets, setSecrets] = useState(load)
-  const pins = useRef({}), card = useRef(), from = useRef(null), first = useRef(true), busy = useRef(false)
+  const tip = useRef(), pins = useRef({}), card = useRef(), from = useRef(null), first = useRef(true), busy = useRef(false)
   const r = house.rooms[n], spot = r.spots.find((s) => s.id === active)
   const sheet = useMemo(() => (paper ??= swatch(52)), [])
   useEffect(() => air(AIR[r.id]), [r.id])
@@ -57,11 +58,17 @@ export default function House({ id, sound, setSound, onReady, openBook }) {
   const leave = () => { setActive(null); setTimeout(() => from.current?.focus({ preventScroll: true }), 60) }
   useEffect(() => { const f = (e) => { if (e.key === 'Escape' && active) leave() }; addEventListener('keydown', f); return () => removeEventListener('keydown', f) })
 
+  const loud = useRef(sound); loud.current = sound
+  const ctx = useMemo(() => ({ visit: (s) => { from.current = pins.current[s]; setActive(s) }, sound: (play) => { if (loud.current) play(); else { loud.current = true; setSound(true); setTimeout(play, 350) } } }), [])
+  const outdoors = ['meadow', 'lane', 'willows'].includes(r.id)
+
   return (
     <div className={`house ${id}${flat ? ' flat' : ''}`} style={{ '--paper': `url(${sheet})` }}>
       <Fallback flat={flat} onFlat={goFlat} plain={<div className="painting still" style={{ backgroundImage: `url(${asset(`images/rooms/${r.id}.webp`)})` }} />}>
-        <Suspense fallback={null}><RoomScene id={r.id} active={active} side edge pins={pins} onReady={ready} onStruggle={goFlat} reduced={reduced} /></Suspense>
+        <Suspense fallback={null}><RoomScene id={r.id} active={active} side edge tip={tip} ctx={ctx} opened={r.id === 'study' && secrets.includes('pemberley-open')} pins={pins} onReady={ready} onStruggle={goFlat} reduced={reduced} /></Suspense>
       </Fallback>
+      <p className="touch-tip" ref={tip} aria-hidden="true" />
+      {!flat && !spot && !dark && <Explore outdoors={outdoors} things={!outdoors} />}
       <main>
         <div className="title-card" data-away={!!spot || undefined}><h1>{r.title}</h1><p>{r.line}</p></div>
         <div className={flat ? 'finds' : 'pins'} data-away={!!spot || undefined} inert={!!spot || dark}>

@@ -7,6 +7,8 @@ import { drawEdge, swatch } from '../components/brushwork'
 import { flowers } from '../data/garden'
 import { reduced, walk } from '../walk'
 import { room } from '../audio'
+import { roam } from '../roam'
+import Explore from '../components/Explore'
 
 const GardenScene = lazy(() => import('../scenes/GardenScene'))
 const KEY = 'austen-in-bloom:flowers'
@@ -18,7 +20,7 @@ export default function Home({ stop, leaving, go, enter, onReady }) {
   const [strokes, setStrokes] = useState(0)
   const [panel, setPanel] = useState(null)
   const [found, setFound] = useState(load)
-  const pins = useRef({}), edge = useRef()
+  const pins = useRef({}), edge = useRef(), [door, setDoor] = useState(false)
   const paper = useMemo(() => (papers ??= [4, 11, 23, 37].map(swatch)), [])
 
   useEffect(() => {
@@ -45,7 +47,7 @@ export default function Home({ stop, leaving, go, enter, onReady }) {
     <div className={`phase-${phase}${leaving ? ' leaving' : ''}`}>
       <Fallback flat={flat} onFlat={() => setPhase('flat')} plain={<div className="painting flat" />}>
         <Suspense fallback={null}>
-          <GardenScene pins={pins} reduced={reduced} onReady={(n) => { setStrokes(n); setPhase('painting') }} onPainted={() => setPhase('done')} onStruggle={() => setPhase('flat')} />
+          <GardenScene pins={pins} reduced={reduced} onReady={(n) => { setStrokes(n); setPhase('painting') }} onPainted={() => setPhase('done')} onStruggle={() => { roam.scene(false); setPhase('flat') }} onDoor={setDoor} />
         </Suspense>
       </Fallback>
       <canvas ref={edge} className="edge" aria-hidden="true" />
@@ -53,6 +55,8 @@ export default function Home({ stop, leaving, go, enter, onReady }) {
         <button ref={pin('letter')} className="pin post" onClick={() => setPanel({ kind: 'letter' })}><span>a letter for you</span></button>
         {flowers.map((f) => <button key={f.id} ref={pin(f.id)} className={found.includes(f.id) ? 'pin ring got' : 'pin ring'} aria-label={`Pick the ${f.name.toLowerCase()}`} onClick={() => pickFlower(f.id)}><i /></button>)}
       </div>
+
+      {!leaving && <Explore outdoors>{door && <button className="go-in" onClick={() => { roam.stop(); go('library') }}>Go in at the front door</button>}</Explore>}
 
       <main className="walk">
         <section id="gate" data-stop className="gate">
@@ -83,7 +87,7 @@ export default function Home({ stop, leaving, go, enter, onReady }) {
           <div className="leaf" style={leaf(3)}>
             <h2>Every garden holds a secret</h2>
             <p>Austen in Bloom is a place to wander after closing one of her novels. Jane Austen published <em>Sense and Sensibility</em> in 1811 and <em>Pride and Prejudice</em> in 1813.</p>
-            <p>{strokes ? `The garden is ${(Math.round(strokes / 1000) * 1000).toLocaleString('en-GB')} separate brushstrokes, laid down when you arrive. ` : ''}The book covers and chapter pictures were made for this site and are not film stills. Quotations are Austen’s own; the reflections beside them are ours, and so are the pairings in the gallery. The flower meanings are Kate Greenaway’s, from 1884.</p>
+            <p>{strokes ? `The garden is ${(Math.round(strokes / 1000) * 1000).toLocaleString('en-GB')} separate brushstrokes, laid down when you arrive. ` : ''}The book covers and chapter pictures were made for this site and are not film stills. Quotations are Austen’s own, except for one line from each film, marked where it appears and written by Deborah Moggach (2005) and Emma Thompson (1995); the reflections beside them are ours, and so are the pairings in the gallery. The flower meanings are Kate Greenaway’s, from 1884.</p>
             <button className="act" onClick={() => go('home')}>Walk back to the gate</button>
           </div>
         </section>

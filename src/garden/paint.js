@@ -8,19 +8,30 @@ export const U = {
   uTime: { value: 0 },
   uReveal: { value: 0 }, // 0 = bare canvas, 1 = finished painting
   uMood: { value: new THREE.Vector3(0, 0, 0) }, // x Pride & Prejudice, y Elinor, z Marianne
+  uSky: { value: new THREE.Vector2(0, 0) }, // x sunset, y moonlight
+  uGlow: { value: 1 }, // falls as the candles in a room are put out
+  uMoon: { value: new THREE.Vector2(0.12, 0.145) }, // where the moon stands
+  uHand: { value: new THREE.Vector4(0, -99, 0, 0) }, // where a hand or a passer-by parts the leaves
   uBrush: { value: null },
   uWind: { value: 1 },
 }
 
 export const GLSL = /* glsl */ `
 uniform float uTime, uReveal, uWind;
-uniform vec3 uMood;
+uniform vec3 uMood; uniform vec2 uSky; uniform vec2 uMoon; uniform float uGlow; uniform vec4 uHand;
 float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
 float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<4;i++){ s+=a*noise(p); p=p*2.03+17.1; a*=.5; } return s; }
+// The hour: a warm glaze at sunset, a blue one under the moon.
+vec3 hour(vec3 c){
+  float l=dot(c,vec3(.3,.59,.11));
+  vec3 dusk=mix(c,c*c*(3.-2.*c),.35)*vec3(1.10,.86,.74)+vec3(.05,.01,.035);
+  vec3 moon=mix(c,vec3(l),.5)*vec3(.40,.49,.72); moon=moon*(.54+.58*l)+vec3(.012,.02,.05);
+  return mix(mix(c,dusk,uSky.x),moon,uSky.y);
+}
 // The light of each novel, applied as a glaze over the whole canvas.
-vec3 grade(vec3 c){
+vec3 mood(vec3 c){
   float l=dot(c,vec3(.3,.59,.11));
   float green=clamp((c.g-max(c.r,c.b))*5.,0.,1.);
   vec3 gold=mix(c,c*vec3(1.1,1.03,.82)+vec3(.03,.02,0.),.95);
@@ -29,6 +40,7 @@ vec3 grade(vec3 c){
   lav=mix(lav,lav*lav*(3.-2.*lav),.45);
   return c+(gold-c)*uMood.x+(sage-c)*uMood.y+(lav-c)*uMood.z;
 }
+vec3 grade(vec3 c){ return hour(mood(c))*uGlow; }
 vec3 haze(vec3 c,float d){
   float f=1.-exp(-pow(d*.0078,1.5));
   return mix(c,vec3(.885,.885,.835),f);
@@ -139,7 +151,11 @@ export function paintedMaterial(extra = {}) {
         float li=dot(normalize(vN),normalize(vec3(.62,.62,.5)));
         vec3 c=vC*mix(vec3(.66,.68,.84),vec3(1.07,1.03,.96),smoothstep(-.35,.75,li));
         c*=.9+.16*st+.08*st2; c=mix(c,c.gbr,.07*(big-.5));
-        gl_FragColor=vec4(grade(haze(c,vD)),1.);
+        vec3 o=grade(haze(c,vD));
+        // windows are the only blue-grey or lamp-yellow things in the garden, so they can light themselves at dusk
+        float pane=max(step(.1175,vC.b-vC.r),step(.9,vC.r)*step(.78,vC.g)*step(vC.b,.62));
+        o=mix(o,vec3(1.,.77,.42)*(.78+.2*big+.12*st),pane*clamp(uSky.x*.62+uSky.y*.96,0.,1.));
+        gl_FragColor=vec4(o,1.);
       }`,
   })
 }

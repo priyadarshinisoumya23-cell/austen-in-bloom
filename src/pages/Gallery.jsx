@@ -5,6 +5,8 @@ import Fallback from '../components/Fallback'
 import { asset } from '../components/covers'
 import { reduced } from '../walk'
 import { room } from '../audio'
+import { roam } from '../roam'
+import Explore from '../components/Explore'
 import paintings from '../data/paintings'
 
 const RoomScene = lazy(() => import('../scenes/RoomScene'))
@@ -67,8 +69,8 @@ export default function Gallery({ onReady }) {
   const step = (d) => { const i = at + d; setNear(i < 0 ? null : order[Math.min(n - 1, i)]) }
   const goFlat = () => { setFlat(true); onReady() }
   const wheel = useRef(0)
-  const roll = (e) => { if (flat || open !== null) return; const t = Date.now(); if (t - wheel.current < 900 || Math.abs(e.deltaY) + Math.abs(e.deltaX) < 12) return; wheel.current = t; step(e.deltaY + e.deltaX > 0 ? 1 : -1) }
-  const keys = (e) => { if (flat || open !== null) return; if (e.key === 'ArrowRight' || e.key === 'ArrowDown') step(1); else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') step(-1); else if (e.key === 'Escape') setNear(null) }
+  const roll = (e) => { if (roam.on || flat || open !== null) return; const t = Date.now(); if (t - wheel.current < 900 || Math.abs(e.deltaY) + Math.abs(e.deltaX) < 12) return; wheel.current = t; step(e.deltaY + e.deltaX > 0 ? 1 : -1) }
+  const keys = (e) => { if (roam.on || flat || open !== null) return; if (e.key === 'ArrowRight' || e.key === 'ArrowDown') step(1); else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') step(-1); else if (e.key === 'Escape') setNear(null) }
   useEffect(() => { addEventListener('keydown', keys); return () => removeEventListener('keydown', keys) })
   return (
     <main className={flat ? 'gallery' : 'gallery deep'} onWheel={roll}>
@@ -76,6 +78,7 @@ export default function Gallery({ onReady }) {
         <Suspense fallback={null}><RoomScene id="gallery" active={near} pins={pins} onReady={onReady} onStruggle={goFlat} reduced={reduced} /></Suspense>
       </Fallback>
       {!flat && <>
+        {open === null && near === null && <Explore />}
         <div className="pins">{paintings.map((q, i) => <button key={q.src} ref={(el) => { pins.current[i] = el }} className="pin hang" data-near={near === i || undefined} aria-label={near === i ? `Step closer to ${q.title}` : `Walk to ${q.title}, ${q.artist}`} onClick={() => (near === i ? setOpen(i) : setNear(i))}>{near === i ? null : <span>{q.title}</span>}</button>)}</div>
         <div className="title-card" data-away={near !== null || undefined}><h1>The Gallery of Feelings</h1><p>Old masters and our own garden, each hung beside someone from the novels. Walk along the room, or choose a picture.</p></div>
         {p && <div className="label-card" key={p.src}><strong>{p.title}</strong><span>{p.artist}{p.year && `, ${p.year}`}</span><button className="act" onClick={() => setOpen(near)}>Look closer</button></div>}

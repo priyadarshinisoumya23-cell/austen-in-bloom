@@ -6,8 +6,10 @@ import { U, makeBrush, paintedMaterial, smooth } from '../garden/paint'
 import { plant, FLOWERS } from '../garden/planting'
 import { WATER_Y, height, pondAt } from '../garden/land'
 import { groundGeometry, bridgeGeometry, houseGeometry, trunkGeometry, easelGeometry, envelopeGeometry } from '../garden/buildings'
-import { makeSky, makeWater, makeShafts, makeMist, makeButterflies, makePetals, ripples } from '../garden/elements'
+import { makeSky, makeWater, makeShafts, makeMist, makeButterflies, makePetals, makeFireflies, ripples } from '../garden/elements'
 import { walk } from '../walk'
+import { roam } from '../roam'
+import { goOutside } from '../hour'
 
 // Where the visitor stands and looks, every half stop along the walk.
 const V = (...a) => new THREE.Vector3(...a)
@@ -16,9 +18,17 @@ const LOOK = new THREE.CatmullRomCurve3([V(0, 4.2, 0), V(0, 2.6, 8), V(0.4, 1.6,
 const at = (curve, t, out) => curve.getPoint(Math.min(1, Math.max(0, t / 4)), out)
 const EASEL = [-1.45, height(-1.45, 7.6), 7.6]
 
+// Where a visitor on foot may go: not into the pond (there is a bridge), the trees, or through the house
+const TREES = [[-12.5, 21], [13.5, 18.5], [-19, 33], [19, 31], [-21, 8], [22, 5], [17.5, -15], [-11.8, -5.5], [12.8, -11], [-1.45, 7.6], [-2.15, 16], [2.15, 16]]
+const onBridge = (x, z) => Math.abs(x) < 8.7 && Math.abs(z + 7) < 0.82
+export const LAND = {
+  ground: (x, z) => (Math.abs(z + 7) < 1.05 && Math.abs(x) < 8.6 ? Math.max(height(x, z), 0.36 + 2.1 * (1 - (x / 8.6) ** 2)) : height(x, z)),
+  blocked: (x, z) => (pondAt(x, z) < 1.03 && !onBridge(x, z)) || Math.abs(x) > 27 || z > 40 || z < -59 || TREES.some(([a, b], i) => Math.hypot(x - a, z - b) < (i > 8 ? 0.5 : 0.95)),
+}
+
 let worldCache
 const DOOR = [new THREE.Vector3(0, 6.2, -66), new THREE.Vector3(0, 6.7, -76)]
-function Scene({ onReady, onPainted, onStruggle, pins, reduced }) {
+function Scene({ onReady, onPainted, onStruggle, onDoor, pins, reduced }) {
   const { gl, scene, camera, size, setDpr } = useThree()
   const envelope = useRef()
   const st = useRef({ p: 0, mx: 0, my: 0, t: 0, warm: 0, level: 0, lastRip: 0, painted: false })
@@ -39,11 +49,12 @@ function Scene({ onReady, onPainted, onStruggle, pins, reduced }) {
     picture.position.set(0, 1.36, 0.175)
     easel.add(picture)
     easel.position.set(...EASEL); easel.rotation.y = 0.75; easel.visible = false
-    g.add(sky, strokes, water, makeShafts(), makeMist(), makeButterflies(), makePetals(), easel)
+    g.add(sky, strokes, water, makeShafts(), makeMist(), makeButterflies(), makePetals(), makeFireflies([-13, 13], [0.3, 2.6], [-14, 33], 110), easel)
     return (worldCache = { g, strokes, sky, water, easel, picture })
   }, [reduced])
   const letter = useMemo(() => ({ g: envelopeGeometry(), m: paintedMaterial({ from: 0.75, grain: 1.4 }) }), [])
 
+  useEffect(() => { U.uMoon.value.set(0.12, 0.145); goOutside(true); return () => { goOutside(false); roam.scene(false); U.uHand.value.w = 0 } }, [])
   useEffect(() => {
     const move = (e) => {
       const s = st.current
@@ -67,7 +78,8 @@ function Scene({ onReady, onPainted, onStruggle, pins, reduced }) {
     c.position.set(0.5, 2, 10.6); c.lookAt(0.2, 1.1, -7); c.updateMatrixWorld()
     const env = envelope.current; if (env) env.visible = false
     world.sky.position.copy(c.position); world.sky.updateMatrixWorld()
-    gl.setRenderTarget(rt); gl.clear(); gl.render(scene, c); gl.setRenderTarget(null)
+    const { x, y } = U.uSky.value; U.uSky.value.set(0, 0) // it is always the daylight picture
+    gl.setRenderTarget(rt); gl.clear(); gl.render(scene, c); gl.setRenderTarget(null); U.uSky.value.set(x, y)
     if (env) env.visible = true
     world.picture.material = new THREE.MeshBasicMaterial({ map: rt.texture, toneMapped: false })
     world.easel.visible = true
@@ -79,7 +91,7 @@ function Scene({ onReady, onPainted, onStruggle, pins, reduced }) {
     s.warm++
     if (s.warm === 3) {
       onReady(world.strokes.userData.total)
-      const done = () => { s.painted = true; paintEasel(); onPainted() }
+      const done = () => { s.painted = true; paintEasel(); onPainted(); roam.scene(true) }
       if (reduced || walk.still || U.uReveal.value > 0.99) { U.uReveal.value = walk.still?.reveal ?? 1; done() }
       else gsap.to(U.uReveal, { value: 1, duration: 7.5, ease: 'sine.inOut', delay: 0.3, onComplete: done })
     }
@@ -119,6 +131,17 @@ function Scene({ onReady, onPainted, onStruggle, pins, reduced }) {
       camera.position.set(...q.pos); camera.lookAt(...q.look); v.pos.copy(camera.position)
       U.uMood.value.set(...(q.mood || [0, 0, 0])); world.easel.visible = false
     }
+    if (roam.on && !(lv > 0)) {
+      if (roam.fresh) { camera.clearViewOffset(); camera.updateMatrixWorld() }
+      roam.move(dt, camera, LAND, 4.1); v.pos.copy(camera.position); s.back = 1
+      const near = Math.abs(camera.position.x) < 8 && camera.position.z < -50; if (near !== s.door) { s.door = near; onDoor?.(near) }
+    } else if (s.back > 0.001 && !reduced) { // drift back to the path
+      s.back *= Math.exp(-dt * 2.2); camera.position.lerp(roam.pos, s.back); v.q2 ??= new THREE.Quaternion(); v.q2.setFromEuler(new THREE.Euler(roam.pitch, roam.yaw, 0, 'YXZ')); camera.quaternion.slerp(v.q2, s.back); v.pos.copy(camera.position)
+    } else if (s.door) { s.door = false; onDoor?.(false) }
+    // leaves part for whoever walks by, or for a hand drawn across them
+    const hand = U.uHand.value
+    if (roam.on) { hand.x += (camera.position.x - hand.x) * 0.2; hand.z += (camera.position.z - hand.z) * 0.2; hand.y = camera.position.y - 1.1; hand.w += (1 - hand.w) * 0.1 }
+    else { camera.updateMatrixWorld(); v.r.set(s.mx, -s.my, 0.5).unproject(camera).sub(camera.position).normalize(); const reach = v.r.y < -0.02 ? Math.min(9, (camera.position.y - 0.5) / -v.r.y) : 9; v.r.multiplyScalar(reach).add(camera.position); hand.x += (v.r.x - hand.x) * 0.14; hand.y += (v.r.y - hand.y) * 0.14; hand.z += (v.r.z - hand.z) * 0.14; hand.w += ((reduced ? 0 : 0.85) - hand.w) * 0.05 }
     world.sky.position.copy(v.pos)
 
     const e = envelope.current
@@ -130,6 +153,7 @@ function Scene({ onReady, onPainted, onStruggle, pins, reduced }) {
       e.scale.setScalar((walk.still?.bare ? 0 : tall ? 0.6 : Math.min(0.9, 0.55 * aspect)) * smooth(0.8, 0.95, U.uReveal.value))
     }
 
+    camera.updateMatrixWorld()
     // Pins are real buttons that follow things in the painting.
     for (const [k, el] of Object.entries(pins.current)) {
       if (!el) continue

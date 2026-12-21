@@ -1,10 +1,10 @@
 // Out of doors: the lane by Longbourn and the Willow Garden at Barton, painted in the same strokes as the garden.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { hex, paintedMaterial, noise2, smooth, clamp } from '../garden/paint'
+import { U, GLSL, hex, paintedMaterial, noise2, smooth, clamp } from '../garden/paint'
 import { Strokes } from '../garden/strokes'
 import { box, limb } from '../garden/buildings'
-import { makeSky, makeWater } from '../garden/elements'
+import { makeSky, makeWater, makeFireflies } from '../garden/elements'
 import { R } from './roomkit'
 
 const GREENS = ['#465c48', '#5c7852', '#7c955b', '#a2b16e', '#cbcc8a', '#677673'].map(hex)
@@ -26,7 +26,7 @@ function ground(seed, H) {
     willow(x, z, s, floor = -9) { const y = H(x, z); solid.push(limb([x, y - 0.3, z], [x + 0.3 * s, y + 3 * s, z], 0.42 * s, 0.26 * s, '#6a5f56'), limb([x + 0.3 * s, y + 2.8 * s, z], [x - 1.2 * s, y + 5.6 * s, z + 0.3], 0.2 * s, 0.1 * s, '#776a60'), limb([x + 0.3 * s, y + 2.8 * s, z], [x + 1.5 * s, y + 5.7 * s, z], 0.2 * s, 0.1 * s, '#776a60')); const L1 = ['#b5c27e', '#d0d598', '#9ab06c', '#e2deaa'].map(hex), L2 = ['#56705a', '#6d8660', '#5f727a', '#8fa468'].map(hex); for (let i = 0; i < 190 * s; i++) { const a = r() * 6.28, q = rr(0.3, 1) ** 0.6 * 3.4 * s, top = y + (7 - q * 0.28 / s) * s, len = rr(3.2, 6.6) * s, f = Math.cos(a - 0.6); for (let k = 0; k < len; k += 0.55) { const yy = top - k; if (yy < Math.max(floor, H(x + Math.cos(a) * q, z + Math.sin(a) * q)) + 0.25) break; S.add(x + Math.cos(a) * (q + k * 0.07), yy, z + Math.sin(a) * (q + k * 0.07), rr(0.6, 1.05), rr(0.08, 0.17), 1.57 + gs() * 0.15, pk(f > 0.05 ? L1 : L2), { ...o, mark: pk([0, 3]), sway: 0.05 + k * 0.025 }) } } for (let i = 0; i < 150 * s; i++) { const a = r() * 6.28, q = r() ** 0.5 * 3 * s; S.add(x + Math.cos(a) * q, y + (6.4 + (1 - (q / (3 * s)) ** 2) * 1.2 + gs() * 0.3) * s, z + Math.sin(a) * q, rr(0.5, 0.9) * s, rr(0.2, 0.34) * s, gs(), pk(Math.cos(a - 0.6) > 0 ? L1 : L2), { ...o, mark: 1, sway: 0.05 }) } },
     hedge(pts, h = 1.1, n = 26, fl = ['#f4ece0', '#e8c3c4', '#d79aa6']) { const F = fl.map(hex); for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az); for (let k = 0; k < L * n; k++) { const t = r(), x = ax + (bx - ax) * t + gs() * 0.45, z = az + (bz - az) * t + gs() * 0.45, v = r() ** 0.8, y = H(x, z) + v * h; S.add(x, y, z, rr(0.22, 0.5), rr(0.12, 0.24), gs() * 1.4, v + gs() * 0.3 > 0.6 ? pk([GREENS[3], GREENS[4]]) : pk([GREENS[0], GREENS[1], GREENS[2]]), { ...o, mark: pk([1, 3]), sway: 0.015 }); if (r() < 0.13) S.add(x, y + 0.08, z + 0.2, rr(0.08, 0.15), rr(0.07, 0.12), r() * 3, pk(F), { ...o, mark: 2, sway: 0.015 }) } } },
     hills(z0, base, cols) { const C = cols.map(hex); for (let k = 0; k < 3; k++) for (let i = 0; i < 560; i++) { const x = rr(-110, 110), top = base - k * 2.2 + 8 * noise2(x * 0.02 + k * 5 + seed, k); S.add(x, r() * top, z0 + k * 13, rr(4, 9), rr(1.3, 2.6), gs() * 0.25, pk(C), o) } },
-    finish(tick) { g.add(new THREE.Mesh(mergeGeometries(solid), paintedMaterial({ from: 0, grain: 1.2 })), S.mesh()); const sky = makeSky(); g.add(sky); return { g, sky, outdoors: true, light: {}, tick } },
+    finish(tick) { g.add(new THREE.Mesh(mergeGeometries(solid), paintedMaterial({ from: 0, grain: 1.2 })), S.mesh()); const sky = makeSky(); g.add(sky, makeFireflies([-11, 11], [0.2, 2.6], [-22, 6], 90)); return { g, sky, outdoors: true, light: {}, tick } },
   }
   return w
 }
@@ -46,7 +46,7 @@ export function lane() {
   for (let i = 0; i < 4600; i++) { const z = 9 - r() * 17, x = 1.9 + 0.55 * Math.sin(z * 0.35) + gs() * 0.95; if (dry(x, z) && ((x - 1.95) / 0.95) ** 2 + ((z - 1.9) / 0.5) ** 2 > 1) S.add(x, H(x, z) + 0.06 + r() * 0.03, z, rr(0.4, 0.95), rr(0.18, 0.32), gs() * 0.4, hex(pk(['#dcc9a2', '#cbb68d', '#e7d8b6', '#b9a99c', '#c9b594'])), { ...o, kind: 1, mark: pk([0, 1]) }) }
   for (let i = 0; i < 2600; i++) { const x = 1.6 + r() * 15, z = BZ - (x - 1.9) * 1.55 + gs() * 1.2; S.add(x, H(x, z) + 0.07, z, rr(0.6, 1.3), rr(0.2, 0.36), gs() * 0.4, hex(pk(['#dcc9a2', '#cbb68d', '#e7d8b6'])), { ...o, kind: 1, mark: 0 }) }
   // the puddle she did not go round
-  const puddle = new THREE.Mesh(new THREE.CircleGeometry(1, 36).scale(0.75, 0.4, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xc3d3d4 })); puddle.position.set(1.95, H(1.95, 1.9) + 0.07, 1.9); w.g.add(puddle)
+  const puddle = new THREE.Mesh(new THREE.CircleGeometry(1, 36).scale(0.75, 0.4, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: U, vertexShader: 'varying vec3 p; void main(){ vec4 w=modelMatrix*vec4(position,1.); p=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: GLSL + 'varying vec3 p; void main(){ float n=noise(vec2(p.x*3.,p.z*14.)+uTime*.12); gl_FragColor=vec4(hour(mix(vec3(.62,.75,.80),vec3(.90,.93,.91),smoothstep(.35,.65,n))),1.); }' })); puddle.position.set(1.95, H(1.95, 1.9) + 0.07, 1.9); w.g.add(puddle)
   // reeds and the stream
   for (let i = 0; i < 1500; i++) { const z = 8 - r() * 34, s = pk([-1, 1]), x = mid(z) + s * rr(1.95, 2.45); S.add(x, Math.max(WY, H(x, z)) + 0.28, z, rr(0.5, 1), rr(0.04, 0.08), 1.57 + gs() * 0.3, pk(GREENS), { ...o, mark: 3, sway: 0.04 }) }
   const water = makeWater(); water.position.set(-2, WY, -24); water.scale.set(0.55, 2.6, 1); w.g.add(water)
@@ -68,7 +68,9 @@ export function lane() {
   // sheep
   for (let i = 0; i < 22; i++) { const x = i < 9 ? rr(-14, -6) : rr(-24, -3), z = i < 9 ? rr(-20, -13) : rr(-34, -20), y = H(x, z), f = pk([-1, 1]); if (Math.abs(x - mid(z)) < 3) continue; solid.push(ball(x + f * 0.5, y + 0.62, z, 0.15, 0.13, 0.12, '#4d4440')); for (const a of [-0.24, 0.24]) for (const b of [-0.1, 0.1]) solid.push(limb([x + a, y + 0.35, z + b], [x + a, y, z + b], 0.03, 0.025, '#4d4440')); for (let k = 0; k < 26; k++) { const t = r() * 6.28, q = r() ** 0.5; S.add(x + Math.cos(t) * q * 0.42, y + 0.55 + Math.sin(t) * q * 0.25, z + 0.06 + r() * 0.1, rr(0.16, 0.28), rr(0.12, 0.2), r() * 3, Math.sin(t) * q > -0.2 ? hex(pk(['#fbf6ea', '#f1e9d8'])) : hex('#c3bab2'), { ...o, mark: 1 }) } }
   w.hills(-104, 11, ['#9bb0ae', '#aab9ac', '#b9c0a8', '#a3afb8'])
-  return { ...w.finish(), mood: [0.45, 0, 0], cam: { pos: [1.7, 1.75, 7.4], look: [0.3, 1.1, -10], pan: 1.9 }, spots: {
+  const top = (x) => 0.42 + 0.95 * Math.max(0, 1 - ((x - B0) / 4.6) ** 2), across = (x, z) => Math.abs(z - BZ) < 0.85 && Math.abs(x - B0) < 4.8
+  const land = { ground: (x, z) => (across(x, z) ? Math.max(H(x, z), top(x)) : H(x, z)), blocked: (x, z) => (Math.abs(x - mid(z)) < 2.15 && !across(x, z)) || Math.abs(x) > 34 || z > 9 || z < -54 || (Math.abs(x - hx) < 5.2 && Math.abs(z - hz) < 3) || (Math.abs(x - 4.75) < 0.4 && z > 0.2 && z < 2.6) || (x > cx - 1.8 && x < cx + 8.6 && Math.abs(z - cz) < 2) }
+  return { ...w.finish(), land, water: { y: WY, has: (x, z) => Math.abs(x - mid(z)) < 2.1 }, moon: [0.0, 0.4], mood: [0.45, 0, 0], cam: { pos: [1.7, 1.75, 7.4], look: [0.3, 1.1, -10], pan: 1.9 }, spots: {
     stile: { at: [4.7, sy + 1.2, 1.4], from: [2.2, 1.8, 4.6] }, puddle: { at: [1.95, H(1.95, 1.9) + 0.1, 1.9], from: [1.4, 2.1, 5] }, bridge: { at: [B0, 1.5, BZ + 1.1], from: [0.5, 1.5, 0.6] }, house: { at: [hx, hy + 4.6, hz + 2.6], from: [5.8, 2.7, -10.5] }, church: { at: [cx, cy + 7.6, cz], from: [-3.8, 3.6, -20] } } }
 }
 
@@ -102,7 +104,9 @@ export function willows() {
   // two swans, always within sight of one another
   const swans = [0, 1].map((i) => { const W = '#fbf7ee', q = [ball(0, 0.16, 0, 0.5, 0.2, 0.27, W), ball(-0.34, 0.26, 0, 0.3, 0.14, 0.2, '#efe8dc'), ball(0.02, 0.28, 0.16, 0.36, 0.14, 0.08, '#ffffff'), ball(0.02, 0.28, -0.16, 0.36, 0.14, 0.08, '#f3ede2')], N = [[0.4, 0.2], [0.55, 0.4], [0.5, 0.62], [0.44, 0.82], [0.54, 0.97], [0.66, 0.95]]; for (let k = 0; k < 5; k++) q.push(limb([...N[k], 0], [...N[k + 1], 0], 0.085 - k * 0.006, 0.08 - k * 0.006, W)); q.push(ball(0.67, 0.95, 0, 0.1, 0.075, 0.07, W), limb([0.73, 0.94, 0], [0.88, 0.89, 0], 0.035, 0.016, '#d98c4a'), ball(0.74, 0.965, 0, 0.03, 0.026, 0.03, '#2f2a2c')); const m = new THREE.Mesh(mergeGeometries(q), paintedMaterial({ from: 0, grain: 3 })); m.scale.setScalar(i ? 0.92 : 1.05); w.g.add(m); return m })
   w.hills(-100, 9, ['#a3abc0', '#b4b3c6', '#a9b6b0', '#bdbfb6'])
-  const tick = (t) => { swans.forEach((m, i) => { const u = t * 0.07 + 1.9 - i * 0.26, f = (v) => [PX - 0.4 + Math.cos(v) * 3.9, PZ + 1.4 + Math.sin(v) * 2.5 + i * 0.5], [x, z] = f(u), [x2, z2] = f(u + 0.02); m.position.set(x, WY - 0.02 + Math.sin(t * 1.1 + i) * 0.012, z); m.rotation.y = Math.atan2(-(z2 - z), x2 - x) }); bg.position.y = WY - 0.06 + Math.sin(t * 0.8) * 0.018; bg.rotation.z = Math.sin(t * 0.63) * 0.012 }
-  return { ...w.finish(tick), mood: [0.1, 0.45, 0.25], cam: { pos: [0.5, 1.75, 6.8], look: [0.2, 1.2, -9], pan: 2 }, spots: {
+  let rock = 0; const touch = [{ kind: 'boat', label: 'Rock the boat', box: [3.1, WY + 0.35, -3, 1.6, 0.5, 0.8], act: () => { rock = 1 } }]
+  const tick = (t, cam, dt = 0.016) => { rock *= Math.exp(-dt * 0.7); swans.forEach((m, i) => { const u = t * 0.07 + 1.9 - i * 0.26, f = (v) => [PX - 0.4 + Math.cos(v) * 3.9, PZ + 1.4 + Math.sin(v) * 2.5 + i * 0.5], [x, z] = f(u), [x2, z2] = f(u + 0.02); m.position.set(x, WY - 0.02 + Math.sin(t * 1.1 + i) * 0.012, z); m.rotation.y = Math.atan2(-(z2 - z), x2 - x) }); bg.position.y = WY - 0.06 + Math.sin(t * 0.8) * 0.018; bg.rotation.z = Math.sin(t * 0.63) * 0.012 + Math.sin(t * 3.1) * 0.05 * rock; bg.rotation.x = Math.sin(t * 2.7) * 0.16 * rock }
+  const land = { ground: H, blocked: (x, z) => pond(x, z) < 1.05 || Math.abs(x) > 24 || z > 9 || z < -36 || (Math.abs(x - bx) < 1 && Math.abs(z - bz) < 0.45) || Math.hypot(x - ux, z - uz) < 0.6 }
+  return { ...w.finish(tick), land, touch, water: { y: WY, has: (x, z) => pond(x, z) < 0.96 }, moon: [0.05, 0.43], mood: [0.1, 0.45, 0.25], cam: { pos: [0.5, 1.75, 6.8], look: [0.2, 1.2, -9], pan: 2 }, spots: {
     swans: { at: [-1.6, WY + 1.1, -5.6], from: [-0.4, 1.4, 1.2] }, boat: { at: [3.0, WY + 0.75, -2.9], from: [1.6, 1.5, 1.2] }, bench: { at: [bx, by + 0.95, bz], from: [-1.4, 1.5, 4.4] }, willow: { at: [8.2, 2.7, -4.2], from: [4.2, 1.9, 2.4] } } }
 }
